@@ -115,6 +115,38 @@ Set the library list in the **Code for IBM i** connection settings under *User L
 
 > **Audience**: Lab instructors or participants running their own IBM i. If `SAMCOn` and `SAMSRCn` libraries were already pre-provisioned by your instructor, you can skip this section.
 
+#### 🤖 Recommended: Let Bob Deploy For You
+
+The fastest way to deploy SAMCO to a new IBM i server and library is to ask Bob directly. Open a **new Bob task** (IBM i Developer mode) in this workspace and paste the prompt below, substituting your values:
+
+```
+Deploy and build the SAMCO application on IBM i:
+- Host: 158.175.161.164
+- User: ITZUSER
+- SSH key: ~/Downloads/ssh_private_key (8).pem   (Windows: C:\Users\<you>\Downloads\ssh_private_key (8).pem)
+- Target library: SAMCO1
+
+Also configure the Code for IBM i connection in Bob IDE and deploy the .bashrc.
+```
+
+Bob will automatically activate the `samco-deploy` skill and walk through all steps:
+
+| Step | What Bob does |
+|------|--------------|
+| 1 | Deploys `.bashrc` (PS1, PATH, LANG) and creates `~/.profile → ~/.bashrc` symlink |
+| 2 | Installs PASE packages: `git`, `tn5250`, `service-commander`, `mapepire-server`, `rsync`, `ibmichroot`, `nano`, `tobi`, `python39` |
+| 3 | Uploads the full SAMCO source tree to the IBM i IFS via `scp` |
+| 4 | Runs `1_deploy_samco_src_to_qsys.sh --library SAMCO1` — creates the library, 21 source PFs, and copies all 148 source members |
+| 5 | Runs `makei build` three times (3 passes resolve circular dependencies), targeting `lib1=SAMCO1` |
+| 6 | Patches `SET SCHEMA SAMCO` → `SET SCHEMA SAMCO1` in the SQL script, then populates all 9 database tables |
+| 7 | Adds the connection to the Bob IDE `settings.json` (Windows: `%APPDATA%\IBM Bob\User`, macOS: `~/Library/Application Support/IBM Bob/User`) with the correct library list, `lib1` custom variable, and IFS shortcuts |
+
+> **Note:** Step 2 (PASE packages) is skipped automatically if the packages are already installed on the target server.
+
+---
+
+#### 🛠️ Manual Deployment (Alternative)
+
 The [`setup/`](setup/) directory contains three scripts that deploy, build, and replicate the SAMCO environment for every team member. Run them **once from IBM i PASE**, in order, or use `BUILD_ALL.sh` to run everything in a single shot.
 
 | Script | Purpose |

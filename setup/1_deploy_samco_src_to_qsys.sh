@@ -152,6 +152,13 @@ copy_member() {
   stype=$(src_type "$filename")
   local qsys_path="/QSYS.LIB/${LIB}.LIB/${srcpf}.FILE/${mbr}.MBR"
 
+  # Skip files whose derived member name is not a valid IBM i name
+  if ! [[ "$mbr" =~ ^[A-Z@#\$][A-Z0-9@#\$_]*$ ]]; then
+    echo -e "  ${YELLOW}(skipping — invalid member name derived from: ${filename})${RESET}"
+    SKIPPED=$((SKIPPED + 1))
+    return
+  fi
+
   printf "  %-14s %-12s %-12s\n" "${srcpf}" "${mbr}" "(${stype})"
 
   if $DRY_RUN; then
@@ -164,10 +171,9 @@ copy_member() {
     > /dev/null 2>&1 || true
 
   # Copy stream file -> source member
-  local out
+  local out rc=0
   out=$(system "QSYS/CPYFRMSTMF FROMSTMF('${ifs_file}') TOMBR('${qsys_path}') \
-    MBROPT(*REPLACE) STMFCCSID(1208) DBFCCSID(37)" 2>&1)
-  local rc=$?
+    MBROPT(*REPLACE) STMFCCSID(1208) DBFCCSID(37)" 2>&1) || rc=$?
 
   if [ $rc -ne 0 ]; then
     echo -e "    ${RED}*** ERROR: ${out}${RESET}"
